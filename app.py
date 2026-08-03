@@ -31,6 +31,19 @@ class UserSignup(BaseModel):
         description="Password (minimum 6 characters)"
     )
 
+class UserLogin(BaseModel):
+    email:EmailStr=Field(
+        ...,
+        example="user@example.com",
+        description="User Email Adress"
+    )
+    password: str=Field(
+        ...,
+        min_length=6,
+        example="password123",
+        description="Password (minimum 6 characters)"
+    )
+
 @app.get("/",
          summary="Get API information")
 def home():
@@ -69,4 +82,31 @@ def signup(user: UserSignup):
         )
 
 
-    
+@app.post(
+    "/auth/login",
+    status_code=200,
+    summary="Login user"
+)
+def login(user: UserLogin):
+    try:
+        response=supabase.auth.sign_in_with_password(
+            {
+                "email": str(user.email),
+                "password":user.password
+            }
+        )
+        
+        return{
+            "message":"Login successful",
+            "user":{
+                "id":response.user.id,
+                "email":response.user.email
+            },
+            "access_token":response.session.access_token
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
