@@ -122,10 +122,26 @@ def login(user: UserLogin):
 def get_current_user(
     credentials=Depends(security)
 ):
-    #print(credentials.scheme)
-    #print(credentials.credentials)
-    response=supabase.auth.get_user(credentials.credentials)
-    return{
-        "id":response.user.id,
-        "email":response.user.email
+    try:
+        response=supabase.auth.get_user(credentials.credentials)
+        return{
+            "id":response.user.id,
+            "email":response.user.email
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=401,
+            detail=str(e)
+        )
+
+@app.post(
+    "/auth/logout",
+    status_code=200,
+    summary="Logout user"
+)
+def logout():
+    supabase.auth.sign_out()
+
+    return {
+        "message": "Logged out successfully"
     }
