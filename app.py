@@ -1,7 +1,8 @@
 from fastapi import FastAPI, HTTPException
 from supabase_client import supabase
 from pydantic import BaseModel, EmailStr, Field
-import traceback
+from fastapi import Depends
+from fastapi.security import HTTPBearer
 
 app=FastAPI(
     title="FastAPI Auth API",
@@ -17,6 +18,8 @@ Features:
 """,
     version="1.0.0"
 )
+
+security=HTTPBearer()
 
 class UserSignup(BaseModel):
     email:EmailStr=Field(
@@ -110,3 +113,19 @@ def login(user: UserLogin):
             status_code=400,
             detail=str(e)
         )
+
+
+@app.get(
+    "/auth/me",
+    summary="Get current user"
+)
+def get_current_user(
+    credentials=Depends(security)
+):
+    #print(credentials.scheme)
+    #print(credentials.credentials)
+    response=supabase.auth.get_user(credentials.credentials)
+    return{
+        "id":response.user.id,
+        "email":response.user.email
+    }
